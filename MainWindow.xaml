@@ -1,0 +1,107 @@
+<Window x:Class="HotfixStudio.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Grid x:Name="Root" RowDefinitions="48,*" Background="Transparent">
+  <Grid.Resources>
+   <ResourceDictionary>
+    <ResourceDictionary.ThemeDictionaries>
+     <ResourceDictionary x:Key="Light"><SolidColorBrush x:Key="SidebarSelectedBrush" Color="#E3EDF8"/><SolidColorBrush x:Key="SidebarSelectedHoverBrush" Color="#D6E5F5"/></ResourceDictionary>
+     <ResourceDictionary x:Key="Default"><SolidColorBrush x:Key="SidebarSelectedBrush" Color="#263D53"/><SolidColorBrush x:Key="SidebarSelectedHoverBrush" Color="#304B65"/></ResourceDictionary>
+     <ResourceDictionary x:Key="HighContrast"><SolidColorBrush x:Key="SidebarSelectedBrush" Color="{ThemeResource SystemColorHighlightColor}"/><SolidColorBrush x:Key="SidebarSelectedHoverBrush" Color="{ThemeResource SystemColorHighlightColor}"/></ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+    <Style x:Key="SidebarItemStyle" TargetType="ToggleButton">
+     <Setter Property="Height" Value="48"/><Setter Property="MinWidth" Value="48"/><Setter Property="HorizontalAlignment" Value="Stretch"/>
+     <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/><Setter Property="Background" Value="Transparent"/>
+     <Setter Property="UseSystemFocusVisuals" Value="True"/><Setter Property="FocusVisualMargin" Value="3"/>
+     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+      <Grid>
+       <VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates">
+        <VisualState x:Name="Normal"/>
+        <VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="Surface.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}"/><Setter Target="LabelPresenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/></VisualState.Setters></VisualState>
+        <VisualState x:Name="Pressed"><VisualState.Setters><Setter Target="Surface.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/></VisualState.Setters></VisualState>
+        <VisualState x:Name="Checked"><VisualState.Setters><Setter Target="Surface.Background" Value="{ThemeResource SidebarSelectedBrush}"/><Setter Target="LabelPresenter.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/><Setter Target="SelectionMark.Opacity" Value="1"/></VisualState.Setters></VisualState>
+        <VisualState x:Name="CheckedPointerOver"><VisualState.Setters><Setter Target="Surface.Background" Value="{ThemeResource SidebarSelectedHoverBrush}"/><Setter Target="LabelPresenter.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/><Setter Target="SelectionMark.Opacity" Value="1"/></VisualState.Setters></VisualState>
+        <VisualState x:Name="CheckedPressed"><VisualState.Setters><Setter Target="Surface.Background" Value="{ThemeResource SidebarSelectedHoverBrush}"/><Setter Target="LabelPresenter.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/><Setter Target="SelectionMark.Opacity" Value="1"/></VisualState.Setters></VisualState>
+        <VisualState x:Name="Disabled"><VisualState.Setters><Setter Target="Surface.Opacity" Value="0.4"/></VisualState.Setters></VisualState>
+       </VisualStateGroup></VisualStateManager.VisualStateGroups>
+       <Border x:Name="Surface" CornerRadius="9" Background="{TemplateBinding Background}">
+        <ContentPresenter x:Name="LabelPresenter" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"/>
+       </Border>
+       <Border x:Name="SelectionMark" Width="3" Height="16" CornerRadius="2" Background="{ThemeResource AccentTextFillColorPrimaryBrush}" HorizontalAlignment="Left" VerticalAlignment="Center" Opacity="0"/>
+      </Grid>
+     </ControlTemplate></Setter.Value></Setter>
+    </Style>
+   </ResourceDictionary>
+  </Grid.Resources>
+  <Grid x:Name="TitleBar" Padding="24,0,140,0" ColumnDefinitions="24,*" Background="Transparent"><FontIcon Glyph="&#xE896;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/><TextBlock Grid.Column="1" Text="Hotfix Studio" FontSize="13" VerticalAlignment="Center" Margin="12,0,0,0"/></Grid>
+  <Grid Grid.Row="1" ColumnSpacing="0">
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="SidebarColumn" Width="72"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Grid Padding="12,12,12,16" RowDefinitions="48,24,*,Auto">
+    <ToggleButton x:Name="SidebarToggle" Style="{StaticResource SidebarItemStyle}" Click="SidebarToggleClick" AutomationProperties.Name="展开导航" ToolTipService.ToolTip="展开导航">
+     <Grid ColumnDefinitions="48,*"><FontIcon x:Name="SidebarToggleIcon" Glyph="&#xE700;" FontSize="18"/><TextBlock x:Name="SidebarTitle" Grid.Column="1" Text="工作区" Visibility="Collapsed" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/></Grid>
+    </ToggleButton>
+    <Border Grid.Row="1" Height="1" Margin="12,0" VerticalAlignment="Center" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+    <StackPanel Grid.Row="2" Spacing="8">
+     <ToggleButton x:Name="OverviewButton" Style="{StaticResource SidebarItemStyle}" Tag="home" Click="SidebarItemClick" AutomationProperties.Name="概览" ToolTipService.ToolTip="概览"><Grid ColumnDefinitions="48,*"><FontIcon Glyph="&#xE80F;" FontSize="20"/><TextBlock x:Name="OverviewLabel" Grid.Column="1" Text="概览" Visibility="Collapsed" VerticalAlignment="Center" FontSize="14"/></Grid></ToggleButton>
+     <ToggleButton x:Name="DownloadsNavButton" Style="{StaticResource SidebarItemStyle}" Tag="downloads" Click="SidebarItemClick" AutomationProperties.Name="资源下载" ToolTipService.ToolTip="资源下载"><Grid ColumnDefinitions="48,*"><FontIcon Glyph="&#xE896;" FontSize="20"/><TextBlock x:Name="DownloadsLabel" Grid.Column="1" Text="资源下载" Visibility="Collapsed" VerticalAlignment="Center" FontSize="14"/></Grid></ToggleButton>
+     <ToggleButton x:Name="ActivityNavButton" Style="{StaticResource SidebarItemStyle}" Tag="activity" Click="SidebarItemClick" AutomationProperties.Name="活动记录" ToolTipService.ToolTip="活动记录"><Grid ColumnDefinitions="48,*"><FontIcon Glyph="&#xE9D9;" FontSize="20"/><TextBlock x:Name="ActivityLabel" Grid.Column="1" Text="活动记录" Visibility="Collapsed" VerticalAlignment="Center" FontSize="14"/></Grid></ToggleButton>
+    </StackPanel>
+    <ToggleButton x:Name="SettingsNavButton" Grid.Row="3" Style="{StaticResource SidebarItemStyle}" Tag="settings" Click="SidebarItemClick" AutomationProperties.Name="设置" ToolTipService.ToolTip="设置"><Grid ColumnDefinitions="48,*"><FontIcon Glyph="&#xE713;" FontSize="20"/><TextBlock x:Name="SettingsLabel" Grid.Column="1" Text="设置" Visibility="Collapsed" VerticalAlignment="Center" FontSize="14"/></Grid></ToggleButton>
+   </Grid>
+  <NavigationView x:Name="Nav" Grid.Column="1" IsPaneVisible="False" PaneDisplayMode="LeftCompact" IsPaneOpen="False" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="True" CompactPaneLength="64" OpenPaneLength="220" SelectionChanged="NavigationChanged" PaneTitle="Hotfix Studio">
+   <NavigationView.Resources>
+    <Thickness x:Key="NavigationViewItemButtonMargin">8,4</Thickness>
+    <x:Double x:Key="NavigationViewItemOnLeftMinHeight">48</x:Double>
+    <x:Double x:Key="PaneToggleButtonHeight">48</x:Double>
+    <x:Double x:Key="PaneToggleButtonWidth">48</x:Double>
+   </NavigationView.Resources>
+   <NavigationView.MenuItems>
+    <NavigationViewItem x:Name="HomeNav" Content="概览" Tag="home"><NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;"/></NavigationViewItem.Icon></NavigationViewItem>
+    <NavigationViewItem Content="资源下载" Tag="downloads"><NavigationViewItem.Icon><FontIcon Glyph="&#xE896;"/></NavigationViewItem.Icon></NavigationViewItem>
+    <NavigationViewItem Content="活动记录" Tag="activity"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;"/></NavigationViewItem.Icon></NavigationViewItem>
+   </NavigationView.MenuItems>
+   <Grid Padding="30,12,30,20">
+    <Grid x:Name="HomePage" RowDefinitions="Auto,*,Auto" RowSpacing="16">
+     <Grid ColumnDefinitions="*,Auto"><StackPanel Spacing="5"><TextBlock Text="你的热更工作台" Style="{ThemeResource TitleTextBlockStyle}"/><TextBlock Text="获取最新配置，让资源下载井然有序。" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/></StackPanel><Button x:Name="ImportButton" Grid.Column="1" Click="ImportClick" VerticalAlignment="Center"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8E5;" FontSize="16"/><TextBlock Text="导入 hotfix.json"/></StackPanel></Button></Grid>
+     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel Spacing="16">
+      <Border CornerRadius="12" Padding="28,24" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#133F65" Offset="0"/><GradientStop Color="#284A7B" Offset="0.52"/><GradientStop Color="#535284" Offset="1"/></LinearGradientBrush></Border.Background>
+       <Grid ColumnDefinitions="*,Auto"><StackPanel Spacing="10"><TextBlock Text="STAR RAIL · BETA" FontSize="12" FontWeight="SemiBold" Foreground="#A9CDFB" CharacterSpacing="180"/><TextBlock Text="每一次更新，都准备就绪。" FontSize="26" FontWeight="SemiBold" Foreground="White"/><TextBlock Text="从客户端读取版本，连接服务器，获取最新 Hotfix。" Foreground="#DCE7F7" TextWrapping="Wrap"/><StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0"><Border CornerRadius="4" Background="#2CFFFFFF" Padding="10,4"><TextBlock Text="ASB" Foreground="White" FontSize="12"/></Border><Border CornerRadius="4" Background="#2CFFFFFF" Padding="10,4"><TextBlock Text="DesignData" Foreground="White" FontSize="12"/></Border><Border CornerRadius="4" Background="#2CFFFFFF" Padding="10,4"><TextBlock Text="Lua" Foreground="White" FontSize="12"/></Border></StackPanel></StackPanel><Grid Grid.Column="1" Width="140" Height="130" Margin="20,0,0,0"><Ellipse Width="115" Height="115" Stroke="#38FFFFFF" StrokeThickness="1"/><Ellipse Width="84" Height="84" Fill="#18FFFFFF"/><FontIcon Glyph="&#xE896;" FontSize="42" Foreground="White"/></Grid></Grid>
+      </Border>
+      <Border Style="{StaticResource CardBorderStyle}"><StackPanel Spacing="14">
+       <Grid ColumnDefinitions="*,Auto"><StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE8B7;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/><TextBlock Text="游戏客户端" Style="{ThemeResource SubtitleTextBlockStyle}"/></StackPanel><TextBlock x:Name="ClientBadge" Grid.Column="1" Text="等待选择" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/></Grid>
+       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"><TextBox x:Name="GamePathBox" PlaceholderText="选择包含 StarRail.exe 的文件夹" AutomationProperties.Name="游戏目录"/><Button x:Name="BrowseGameButton" Grid.Column="1" Content="浏览" Click="BrowseGameClick"/><Button x:Name="ReadGameButton" Grid.Column="2" Content="读取参数" Click="ReadGameClick"/></Grid>
+       <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12"><TextBox x:Name="VersionBox" Header="客户端版本" TextChanged="ConnectionChanged"/><TextBox x:Name="SeedBox" Grid.Column="1" Header="Dispatch seed" TextChanged="ConnectionChanged"/><ComboBox x:Name="RegionBox" Grid.Column="2" Header="目标区服" PlaceholderText="读取参数后加载区服" HorizontalAlignment="Stretch" DisplayMemberPath="DisplayName" SelectionChanged="RegionChanged"/></Grid>
+       <Expander Header="高级连接设置" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"><StackPanel Spacing="10"><TextBox x:Name="DispatchBox" Header="Dispatch 地址" TextChanged="ConnectionChanged"/><Button x:Name="QueryButton" Content="查询区服列表" Click="QueryClick"/></StackPanel></Expander>
+       <TextBlock Text="版本与 seed 应来自同一客户端。" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource CardBorderStyle}"><StackPanel Spacing="14"><Grid ColumnDefinitions="*,Auto"><StackPanel Spacing="4"><TextBlock Text="Hotfix 配置" Style="{ThemeResource SubtitleTextBlockStyle}"/><TextBlock x:Name="ConfigSummary" Text="获取或导入配置后，即可选择资源并下载。" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"><Button x:Name="CopyButton" Content="复制" IsEnabled="False" Click="CopyClick"/><Button x:Name="SaveButton" Content="导出 JSON" IsEnabled="False" Click="SaveClick"/></StackPanel></Grid><TextBox x:Name="JsonBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="Cascadia Code, Consolas" FontSize="12" Height="190" PlaceholderText="Hotfix 配置将在这里显示" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"/><Button x:Name="GoDownloadsButton" Content="选择要下载的资源 →" IsEnabled="False" Click="GoDownloadsClick" HorizontalAlignment="Right"/></StackPanel></Border>
+     </StackPanel></ScrollViewer>
+     <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12"><InfoBar x:Name="HomeInfo" IsOpen="True" IsClosable="False" Severity="Informational" Message="选择游戏目录，或直接导入已有的 hotfix.json。"/><Button x:Name="CancelFetchButton" Grid.Column="1" Content="取消" IsEnabled="False" Click="CancelClick" VerticalAlignment="Center"/><Button x:Name="FetchButton" Grid.Column="2" Style="{ThemeResource AccentButtonStyle}" Click="FetchClick" VerticalAlignment="Center"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE72C;" FontSize="16"/><TextBlock Text="获取最新 Hotfix"/></StackPanel></Button></Grid>
+    </Grid>
+
+    <Grid x:Name="DownloadsPage" Visibility="Collapsed" RowDefinitions="Auto,*,Auto" RowSpacing="16">
+     <StackPanel Spacing="5"><TextBlock Text="资源下载" Style="{ThemeResource TitleTextBlockStyle}"/><TextBlock Text="按需选择内容，先解析清单，再开始下载。" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/></StackPanel>
+     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel Spacing="16">
+      <Border Style="{StaticResource CardBorderStyle}"><StackPanel Spacing="16"><TextBlock Text="选择内容" Style="{ThemeResource SubtitleTextBlockStyle}"/><TextBlock x:Name="DownloadSource" Text="尚未加载 Hotfix 配置" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+       <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+        <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="14,10" ToolTipService.ToolTip="资源包与基础文件"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE7B8;" FontSize="22" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/><CheckBox x:Name="AsbCheck" Content="ASB 资源" IsChecked="True" Click="PlanInputChanged"/></StackPanel></Border>
+        <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="14,10" ToolTipService.ToolTip="游戏设计数据"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8A5;" FontSize="22" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/><CheckBox x:Name="DesignCheck" Content="DesignData" IsChecked="True" Click="PlanInputChanged"/></StackPanel></Border>
+        <Border Grid.Column="2" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="14,10" ToolTipService.ToolTip="热更新脚本文件"><StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE943;" FontSize="22" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/><CheckBox x:Name="LuaCheck" Content="Lua 脚本" IsChecked="True" Click="PlanInputChanged"/></StackPanel></Border>
+       </Grid>
+       <Grid ColumnDefinitions="*,*" ColumnSpacing="16"><ComboBox x:Name="PlatformBox" Header="资源平台" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="PlatformChanged"><x:String>Windows</x:String><x:String>Android</x:String><x:String>iOS</x:String></ComboBox><NumberBox x:Name="ConcurrencyBox" Grid.Column="1" Header="同时下载数" Value="4" Minimum="1" Maximum="16" SpinButtonPlacementMode="Compact" SmallChange="1"/></Grid>
+       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBox x:Name="OutputBox" Header="保存位置（Asb 文件夹的上一级目录）" TextChanged="OutputChanged"/><Button x:Name="BrowseOutputButton" Grid.Column="1" Content="浏览" VerticalAlignment="Bottom" Click="BrowseOutputClick"/></Grid>
+       <CheckBox x:Name="SkipExistingAsbCheck" Content="跳过已有 ASB 文件（检查大小）" IsChecked="True" ToolTipService.ToolTip="已有 .block 文件名和大小匹配清单时跳过；索引额外比较内容。有 .aria2 未完成标记、缺失或大小不符的文件会重新下载。取消勾选可重新下载全部 ASB。"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource CardBorderStyle}"><StackPanel Spacing="16"><Grid ColumnDefinitions="*,Auto"><StackPanel Spacing="5"><TextBlock Text="下载队列" Style="{ThemeResource SubtitleTextBlockStyle}"/><TextBlock x:Name="PlanSummary" Text="解析清单后显示文件数量。" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/></StackPanel><Button x:Name="PlanButton" Grid.Column="1" Content="解析资源清单" Click="PlanClick" IsEnabled="False"/></Grid><ProgressBar x:Name="DownloadProgressBar" Value="0" Maximum="100"/><Grid ColumnDefinitions="*,Auto"><TextBlock x:Name="DownloadStats" Text="等待开始" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock x:Name="DownloadBytes" Grid.Column="1" Text=""/></Grid><TextBlock x:Name="CurrentFile" Text="" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/></StackPanel></Border>
+      <TextBlock Text="支持原下载器的 ASB、DesignData 和 Lua。IFix 地址保留在配置中，不在此处下载。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12"/>
+     </StackPanel></ScrollViewer>
+     <StackPanel Grid.Row="2" Spacing="12"><InfoBar x:Name="DownloadInfo" IsOpen="True" IsClosable="False" Message="解析清单只获取索引，点击「开始下载」后才下载资源。"/><Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8"><Button Content="打开文件夹" Click="OpenOutputClick" HorizontalAlignment="Left"/><Button x:Name="ExportListButton" Grid.Column="1" Content="导出文件列表" IsEnabled="False" Click="ExportListClick" HorizontalAlignment="Left" ToolTipService.ToolTip="按当前勾选类型导出 TXT，每行一个文件名（含索引文件），不下载资源"/><Button x:Name="CancelDownloadButton" Grid.Column="2" Content="取消" IsEnabled="False" Click="CancelClick"/><Button x:Name="DownloadButton" Grid.Column="3" Content="开始下载" Style="{ThemeResource AccentButtonStyle}" IsEnabled="False" Click="DownloadClick"/></Grid></StackPanel>
+    </Grid>
+    <Grid x:Name="ActivityPage" Visibility="Collapsed" RowDefinitions="Auto,*" RowSpacing="20"><StackPanel Spacing="5"><TextBlock Text="活动记录" Style="{ThemeResource TitleTextBlockStyle}"/><TextBlock Text="请求、清单解析与下载过程。" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/></StackPanel><TextBox x:Name="LogBox" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" ScrollViewer.VerticalScrollBarVisibility="Auto"/></Grid>
+    <StackPanel x:Name="SettingsPage" Visibility="Collapsed" Spacing="20"><TextBlock Text="设置与说明" Style="{ThemeResource TitleTextBlockStyle}"/><Border Style="{StaticResource CardBorderStyle}"><StackPanel Spacing="16"><TextBlock Text="外观" Style="{ThemeResource SubtitleTextBlockStyle}"/><ComboBox x:Name="ThemeBox" Header="应用主题" SelectedIndex="0" SelectionChanged="ThemeChanged"><x:String>跟随系统</x:String><x:String>浅色</x:String><x:String>深色</x:String></ComboBox></StackPanel></Border><Border Style="{StaticResource CardBorderStyle}"><StackPanel Spacing="10"><TextBlock Text="Hotfix Studio" Style="{ThemeResource SubtitleTextBlockStyle}"/><TextBlock Text="原生 WinUI 3 · Windows App SDK" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock Text="1. 选择客户端并获取 Hotfix，或导入 JSON。&#xA;2. 在资源下载页选择内容与保存位置。&#xA;3. 解析清单，确认后开始下载。" TextWrapping="Wrap"/><TextBlock Text="配置中的 customMdkResVersion 和 customIfixVersion 与原工具一致，默认为 0。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/></StackPanel></Border></StackPanel>
+   </Grid>
+  </NavigationView>
+  </Grid>
+ </Grid>
+</Window>

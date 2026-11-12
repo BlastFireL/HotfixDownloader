@@ -1,0 +1,30 @@
+# .NET / IDE outputs
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Published apps, local verification and downloads
+/release/
+/artifacts/
+/verification/
+/update-verification/
+/update-backup-*/
+/Asb/
+/DesignData/
+/Lua/
+/hotfix.json
+*.part
+*.aria2
+.hotfix-completed.json
+
+# Local environment and logs
+.env
+.env.*
+*.log
+Thumbs.db
+.DS_Store
