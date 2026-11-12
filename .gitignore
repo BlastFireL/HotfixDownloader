@@ -8,6 +8,9 @@
 *.userosscache
 *.sln.docstates
 
+# Local development tests
+/tests/
+
 # Published apps, local verification and downloads
 /release/
 /artifacts/
