@@ -77,7 +77,7 @@ public sealed class DownloadService
 
     public async Task<DownloadResult> DownloadAsync(DownloadPlan plan, int concurrency, IProgress<DownloadProgress> progress, CancellationToken token, bool skipExistingAsb = true)
     {
-        if (concurrency is < 1 or > 32) throw new ArgumentOutOfRangeException(nameof(concurrency));
+        if (concurrency is < 1 or > 256) throw new ArgumentOutOfRangeException(nameof(concurrency));
         token.ThrowIfCancellationRequested();
         Directory.CreateDirectory(plan.OutputDirectory); int completed = 0, skipped = 0; long transferred = 0;
         long lastReport = Environment.TickCount64 - 150;

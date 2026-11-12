@@ -1,11 +1,13 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Windowing;
 using StarRailHotfix;
 using HotfixStudio.Core;
 using System.Text.Json;
 using System.Text;
+using System.Text.RegularExpressions;
 using Windows.Storage.Pickers;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
@@ -16,6 +18,69 @@ using System.Runtime.InteropServices.WindowsRuntime;
 namespace HotfixStudio;
 public sealed partial class MainWindow : Window
 {
+    private static readonly Dictionary<string, (string English, string Vietnamese)> UiTranslations = new()
+    {
+        ["概览"] = ("Overview", "Tổng quan"), ["资源下载"] = ("Downloads", "Tải tài nguyên"), ["活动记录"] = ("Activity", "Hoạt động"), ["设置"] = ("Settings", "Cài đặt"), ["工作区"] = ("Workspace", "Không gian làm việc"),
+        ["设置与说明"] = ("Settings", "Cài đặt"), ["外观与语言"] = ("Appearance and language", "Giao diện và ngôn ngữ"), ["应用主题"] = ("App theme", "Giao diện ứng dụng"),
+        ["你的热更工作台"] = ("Your Hotfix workspace", "Không gian Hotfix của bạn"), ["获取最新配置，让资源下载井然有序。"] = ("Get the latest config and keep downloads organized.", "Lấy cấu hình mới nhất và quản lý tải xuống dễ dàng."), ["导入 hotfix.json"] = ("Import hotfix.json", "Nhập hotfix.json"),
+        ["每一次更新，都准备就绪。"] = ("Ready for every update.", "Sẵn sàng cho mọi bản cập nhật."), ["从客户端读取版本，连接服务器，获取最新 Hotfix。"] = ("Read the game version, connect to the server, and get the latest Hotfix.", "Đọc phiên bản game, kết nối máy chủ và lấy Hotfix mới nhất."),
+        ["游戏客户端"] = ("Game client", "Client trò chơi"), ["等待选择"] = ("Waiting for selection", "Đang chờ chọn"), ["选择包含 StarRail.exe 的文件夹"] = ("Select the folder containing StarRail.exe", "Chọn thư mục chứa StarRail.exe"), ["游戏目录"] = ("Game folder", "Thư mục game"), ["浏览"] = ("Browse", "Duyệt"), ["读取参数"] = ("Read settings", "Đọc thông tin"),
+        ["客户端版本"] = ("Client version", "Phiên bản client"), ["目标区服"] = ("Target region", "Khu vực máy chủ"), ["读取参数后加载区服"] = ("Read settings to load regions", "Đọc thông tin để tải danh sách máy chủ"), ["高级连接设置"] = ("Advanced connection settings", "Cài đặt kết nối nâng cao"), ["Dispatch 地址"] = ("Dispatch URL", "Địa chỉ Dispatch"), ["查询区服列表"] = ("Load regions", "Tải danh sách máy chủ"), ["版本与 seed 应来自同一客户端。"] = ("Version and seed must come from the same client.", "Phiên bản và seed phải lấy từ cùng một client."),
+        ["Hotfix 配置"] = ("Hotfix configuration", "Cấu hình Hotfix"), ["获取或导入配置后，即可选择资源并下载。"] = ("Get or import a config, then choose resources to download.", "Lấy hoặc nhập cấu hình, sau đó chọn tài nguyên để tải."), ["复制"] = ("Copy", "Sao chép"), ["导出 JSON"] = ("Export JSON", "Xuất JSON"), ["Hotfix 配置将在这里显示"] = ("Hotfix configuration will appear here", "Cấu hình Hotfix sẽ hiển thị ở đây"), ["选择要下载的资源 →"] = ("Choose resources to download →", "Chọn tài nguyên cần tải →"),
+        ["选择游戏目录，或直接导入已有的 hotfix.json。"] = ("Select the game folder or import an existing hotfix.json.", "Chọn thư mục game hoặc nhập hotfix.json có sẵn."), ["取消"] = ("Cancel", "Hủy"), ["获取最新 Hotfix"] = ("Get latest Hotfix", "Lấy Hotfix mới nhất"),
+        ["按需选择内容，先解析清单，再开始下载。"] = ("Choose what you need, parse the manifest, then start downloading.", "Chọn nội dung cần thiết, phân tích danh sách rồi bắt đầu tải."), ["选择内容"] = ("Select content", "Chọn nội dung"), ["尚未加载 Hotfix 配置"] = ("No Hotfix configuration loaded", "Chưa tải cấu hình Hotfix"), ["资源包与基础文件"] = ("Asset bundles and base files", "Gói tài nguyên và tệp cơ sở"), ["ASB 资源"] = ("ASB resources", "Tài nguyên ASB"), ["游戏设计数据"] = ("Game design data", "Dữ liệu thiết kế game"), ["热更新脚本文件"] = ("Hot update script files", "Tệp script cập nhật"), ["Lua 脚本"] = ("Lua scripts", "Script Lua"),
+        ["资源平台"] = ("Resource platform", "Nền tảng tài nguyên"), ["同时下载数"] = ("Concurrent downloads (1–256)", "Số lượt tải đồng thời (1–256)"), ["保存位置（Asb 文件夹的上一级目录）"] = ("Save location (parent of the Asb folder)", "Vị trí lưu (thư mục cha của Asb)"), ["跳过已有 ASB 文件（检查大小）"] = ("Skip existing ASB files (check size)", "Bỏ qua tệp ASB đã có (kiểm tra kích thước)"),
+        ["下载队列"] = ("Download queue", "Hàng đợi tải xuống"), ["解析清单后显示文件数量。"] = ("File count appears after parsing the manifest.", "Số lượng tệp sẽ hiện sau khi phân tích danh sách."), ["解析资源清单"] = ("Parse resource manifest", "Phân tích danh sách tài nguyên"), ["等待开始"] = ("Waiting to start", "Đang chờ bắt đầu"), ["支持原下载器的 ASB、DesignData 和 Lua。IFix 地址保留在配置中，不在此处下载。"] = ("Supports ASB, DesignData, and Lua from the original downloader. IFix URLs remain in the config and are not downloaded here.", "Hỗ trợ ASB, DesignData và Lua như trình tải gốc. Địa chỉ IFix được giữ trong cấu hình và không tải tại đây."), ["解析清单只获取索引，点击「开始下载」后才下载资源。"] = ("Parsing only fetches indexes. Resources download after you click “Start download”.", "Phân tích chỉ tải chỉ mục. Tài nguyên sẽ được tải sau khi nhấn “Bắt đầu tải”."), ["打开文件夹"] = ("Open folder", "Mở thư mục"), ["导出文件列表"] = ("Export file list", "Xuất danh sách tệp"), ["开始下载"] = ("Start download", "Bắt đầu tải"),
+        ["请求、清单解析与下载过程。"] = ("Requests, manifest parsing, and download activity.", "Yêu cầu, phân tích danh sách và tiến trình tải."), ["外观"] = ("Appearance", "Giao diện"), ["跟随系统"] = ("System default", "Theo hệ thống"), ["浅色"] = ("Light", "Sáng"), ["深色"] = ("Dark", "Tối"), ["原生 WinUI 3 · Windows App SDK"] = ("Native WinUI 3 · Windows App SDK", "WinUI 3 gốc · Windows App SDK"),
+        ["配置中的 customMdkResVersion 和 customIfixVersion 与原工具一致，默认为 0。"] = ("customMdkResVersion and customIfixVersion match the original tool and default to 0.", "customMdkResVersion và customIfixVersion giống công cụ gốc, mặc định là 0.")
+        ,["1. 选择客户端并获取 Hotfix，或导入 JSON。\n2. 在资源下载页选择内容与保存位置。\n3. 解析清单，确认后开始下载。"] = ("1. Select the game client and get Hotfix, or import JSON.\n2. Choose content and a save location on the Downloads page.\n3. Parse the manifest, review it, then start downloading.", "1. Chọn client game và lấy Hotfix, hoặc nhập JSON.\n2. Chọn nội dung và vị trí lưu trong trang Tải tài nguyên.\n3. Phân tích danh sách, kiểm tra rồi bắt đầu tải.")
+        ,["按当前勾选类型导出 TXT，每行一个文件名（含索引文件），不下载资源"] = ("Export a TXT list for the selected types, one filename per line (including indexes). No resources are downloaded.", "Xuất danh sách TXT theo loại đã chọn, mỗi dòng một tên tệp (bao gồm tệp chỉ mục). Không tải tài nguyên.")
+        ,["已有 .block 文件名和大小匹配清单时跳过；索引额外比较内容。有 .aria2 未完成标记、缺失或大小不符的文件会重新下载。取消勾选可重新下载全部 ASB。"] = ("Skip existing .block files when the name and size match the manifest; indexes are also checked by content. Missing, incomplete (.aria2), or wrong-sized files are downloaded again. Uncheck to download all ASB files again.", "Bỏ qua tệp .block hiện có nếu tên và kích thước khớp danh sách; chỉ mục còn được so sánh nội dung. Tệp bị thiếu, chưa hoàn tất (.aria2) hoặc sai kích thước sẽ được tải lại. Bỏ chọn để tải lại toàn bộ ASB.")
+        ,["任务已取消或请求超时，可以重试。"] = ("Task cancelled or request timed out. You can try again.", "Tác vụ đã bị hủy hoặc yêu cầu hết thời gian. Bạn có thể thử lại.")
+        ,["正在处理…"] = ("Working…", "Đang xử lý…")
+        ,["客户端已就绪，可以获取最新 Hotfix。"] = ("Client is ready. You can get the latest Hotfix.", "Client đã sẵn sàng. Bạn có thể lấy Hotfix mới nhất.")
+        ,["配置已导入，可前往资源下载。"] = ("Configuration imported. Go to Downloads when ready.", "Đã nhập cấu hình. Bạn có thể chuyển đến Tải tài nguyên.")
+        ,["JSON 已复制。"] = ("JSON copied.", "Đã sao chép JSON.")
+        ,["Hotfix 已更新。可导出配置，或前往资源下载。"] = ("Hotfix updated. Export the config or go to Downloads.", "Hotfix đã cập nhật. Hãy xuất cấu hình hoặc chuyển đến Tải tài nguyên.")
+        ,["展开导航"] = ("Expand navigation", "Mở rộng thanh điều hướng")
+        ,["收起导航"] = ("Collapse navigation", "Thu gọn thanh điều hướng")
+        ,["客户端参数已读取，正在查询可用区服…"] = ("Client settings read. Looking up available regions…", "Đã đọc thông tin client. Đang tìm máy chủ khả dụng…")
+        ,["正在查询区服…"] = ("Loading regions…", "Đang tải danh sách máy chủ…")
+        ,["区服查询未完成，请重试读取参数"] = ("Region lookup did not finish. Read settings again to retry.", "Chưa tải xong danh sách máy chủ. Hãy đọc lại thông tin để thử lại.")
+        ,["请选择区服"] = ("Select a region", "Chọn máy chủ")
+        ,["已加载 {0} 个区服，请选择目标区服后获取 Hotfix。"] = ("Loaded {0} regions. Select one to get Hotfix.", "Đã tải {0} máy chủ. Chọn máy chủ để lấy Hotfix.")
+        ,["找到 {0:N0} 个文件。点击「开始下载」后保存到指定文件夹。"] = ("Found {0:N0} files. Click “Start download” to save them to the selected folder.", "Tìm thấy {0:N0} tệp. Nhấn “Bắt đầu tải” để lưu vào thư mục đã chọn.")
+        ,["正在解析选中资源的文件列表…"] = ("Parsing the selected resource file list…", "Đang phân tích danh sách tệp tài nguyên đã chọn…")
+        ,["正在检查已有文件并下载剩余资源…"] = ("Checking existing files and downloading the remaining resources…", "Đang kiểm tra tệp hiện có và tải phần tài nguyên còn lại…")
+        ,["正在下载，ASB 将重新下载…"] = ("Downloading. Existing ASB files will be downloaded again…", "Đang tải. Các tệp ASB hiện có sẽ được tải lại…")
+        ,["完成：已跳过 {0:N0} 个已有文件，本次下载 {1:N0} 个。"] = ("Complete: skipped {0:N0} existing files and downloaded {1:N0} files.", "Hoàn tất: đã bỏ qua {0:N0} tệp có sẵn và tải {1:N0} tệp.")
+        ,["就绪，尚未开始下载"] = ("Ready. Download has not started.", "Sẵn sàng. Chưa bắt đầu tải.")
+        ,["共 {0:N0} 个文件 · 清单已准备好"] = ("{0:N0} files · Manifest ready", "{0:N0} tệp · Danh sách đã sẵn sàng")
+        ,["共 {0} 个文件 · 清单已准备好"] = ("{0} files · Manifest ready", "{0} tệp · Danh sách đã sẵn sàng")
+        ,["{0:N0} / {1:N0} 个文件 · 已跳过 {2:N0}"] = ("{0:N0} / {1:N0} files · {2:N0} skipped", "{0:N0} / {1:N0} tệp · Đã bỏ qua {2:N0}")
+        ,["{0} / {1} 个文件 · 已跳过 {2}"] = ("{0} / {1} files · {2} skipped", "{0} / {1} tệp · Đã bỏ qua {2}")
+        ,["已导出 {0:N0} 个文件名：{1}"] = ("Exported {0:N0} filenames: {1}", "Đã xuất {0:N0} tên tệp: {1}")
+        ,["已导出：{0}"] = ("Exported: {0}", "Đã xuất: {0}")
+        ,["已取消导出文件列表。"] = ("File list export cancelled.", "Đã hủy xuất danh sách tệp.")
+        ,["已验证导出：ASB {0:N0} 项，Lua {1:N0} 项。"] = ("Export verified: {0:N0} ASB items and {1:N0} Lua items.", "Đã xác minh bản xuất: {0:N0} mục ASB và {1:N0} mục Lua.")
+        ,["共 2 个文件 · 已有文件续下验证"] = ("2 files · Existing file resume verified", "2 tệp · Đã xác minh tiếp tục với tệp hiện có")
+        ,["配置文件超过 1 MB。"] = ("Configuration file exceeds 1 MB.", "Tệp cấu hình vượt quá 1 MB.")
+        ,["配置缺少 {0}。"] = ("Configuration is missing {0}.", "Cấu hình thiếu {0}.")
+        ,["清单解析完成：{0} 个文件"] = ("Manifest parsed: {0} files", "Đã phân tích danh sách: {0} tệp")
+        ,["读取清单：{0}"] = ("Reading manifest: {0}", "Đang đọc danh sách: {0}")
+        ,["重试 {0} ({1}/3)：{2}"] = ("Retrying {0} ({1}/3): {2}", "Đang thử lại {0} ({1}/3): {2}")
+        ,["下载完成：跳过已有文件 {0:N0} 个，本次下载 {1:N0} 个。"] = ("Download complete: skipped {0:N0} existing files and downloaded {1:N0}.", "Tải xong: đã bỏ qua {0:N0} tệp có sẵn và tải {1:N0} tệp.")
+        ,["任务取消或超时。"] = ("Task cancelled or timed out.", "Tác vụ đã bị hủy hoặc hết thời gian.")
+        ,["失败：{0}"] = ("Failed: {0}", "Thất bại: {0}")
+        ,["已导入 Hotfix 配置。"] = ("Hotfix configuration imported.", "Đã nhập cấu hình Hotfix.")
+        ,["导出配置：{0}"] = ("Exported configuration: {0}", "Đã xuất cấu hình: {0}")
+        ,["读取客户端：{0}，seed={1}"] = ("Read client: {0}, seed={1}", "Đã đọc client: {0}, seed={1}")
+        ,["Hotfix Studio 已就绪。原生 WinUI 3 / Windows App SDK。"] = ("Hotfix Studio is ready. Native WinUI 3 / Windows App SDK.", "Hotfix Studio đã sẵn sàng. WinUI 3 / Windows App SDK gốc.")
+        ,["停止任务并退出？"] = ("Stop the task and exit?", "Dừng tác vụ và thoát?")
+        ,["正在处理任务。退出会取消当前请求或下载。"] = ("A task is running. Exiting will cancel the current request or download.", "Đang có tác vụ. Thoát sẽ hủy yêu cầu hoặc lượt tải hiện tại.")
+        ,["停止并退出"] = ("Stop and exit", "Dừng và thoát")
+        ,["继续任务"] = ("Keep working", "Tiếp tục tác vụ")
+    };
     private bool ready, busy, updating;
     private bool closeApproved;
     private bool sidebarExpanded;
@@ -25,6 +90,7 @@ public sealed partial class MainWindow : Window
     private DownloadPlan? plan;
     private readonly StringBuilder logs = new();
     private readonly DownloadService downloads;
+    private static string SettingsFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HotfixStudio", "settings.json");
     public MainWindow()
     {
         InitializeComponent();
@@ -40,6 +106,8 @@ public sealed partial class MainWindow : Window
         if (AppWindow.Presenter is OverlappedPresenter presenter) { presenter.PreferredMinimumWidth = 960; presenter.PreferredMinimumHeight = 720; }
         downloads = new DownloadService(Log);
         ready = true;
+        LanguageBox.SelectedIndex = LoadLanguage();
+        ApplyLanguage();
         VersionBox.Text = HotfixClient.DefaultVersion;
         DispatchBox.Text = HotfixClient.DefaultDispatch;
         OutputBox.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "StarRail-Hotfix");
@@ -55,7 +123,7 @@ public sealed partial class MainWindow : Window
             if (busy && !closeApproved)
             {
                 e.Cancel = true;
-                var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = "停止任务并退出？", Content = "正在处理任务。退出会取消当前请求或下载。", PrimaryButtonText = "停止并退出", CloseButtonText = "继续任务", DefaultButton = ContentDialogButton.Close };
+                var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = Translate("停止任务并退出？"), Content = Translate("正在处理任务。退出会取消当前请求或下载。"), PrimaryButtonText = Translate("停止并退出"), CloseButtonText = Translate("继续任务"), DefaultButton = ContentDialogButton.Close };
                 if (await dialog.ShowAsync() == ContentDialogResult.Primary) { closeApproved = true; pending?.Cancel(); Close(); }
             }
         };
@@ -91,7 +159,7 @@ public sealed partial class MainWindow : Window
             label.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         SidebarToggle.IsChecked = false;
         SidebarToggleIcon.Glyph = expanded ? "\uE76B" : "\uE700";
-        string text = expanded ? "收起导航" : "展开导航";
+        string text = Translate(expanded ? "收起导航" : "展开导航");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(SidebarToggle, text);
         ToolTipService.SetToolTip(SidebarToggle, text);
         Nav.InvalidateMeasure();
@@ -103,17 +171,105 @@ public sealed partial class MainWindow : Window
         if (!ready) return;
         Root.RequestedTheme = ThemeBox.SelectedIndex switch { 1 => ElementTheme.Light, 2 => ElementTheme.Dark, _ => ElementTheme.Default };
     }
+    private void LanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ready) return;
+        SaveLanguage(LanguageBox.SelectedIndex);
+        ApplyLanguage();
+    }
+    private static int LoadLanguage()
+    {
+        try { using var settings = JsonDocument.Parse(File.ReadAllText(SettingsFile)); return Math.Clamp(settings.RootElement.GetProperty("Language").GetInt32(), 0, 2); }
+        catch (Exception ex) when (ex is IOException or JsonException or KeyNotFoundException or InvalidOperationException) { return 1; }
+    }
+    private static void SaveLanguage(int language)
+    {
+        try { Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!); File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new { Language = Math.Clamp(language, 0, 2) })); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+    private string Translate(string value)
+    {
+        foreach (var (source, pair) in UiTranslations)
+        {
+            if (value == source || value == pair.English || value == pair.Vietnamese)
+                return LanguageBox.SelectedIndex switch { 0 => pair.English, 1 => pair.Vietnamese, _ => source };
+            var tokens = Regex.Matches(source, @"\{(\d+)(?:[^}]*)\}");
+            if (tokens.Count == 0) continue;
+            string pattern = Regex.Replace(Regex.Escape(source), @"\\\{\d+(?:[^}]*)\\\}", "(.+?)");
+            var match = Regex.Match(value, "^" + pattern + "$");
+            if (!match.Success) continue;
+            string translated = LanguageBox.SelectedIndex switch { 0 => pair.English, 1 => pair.Vietnamese, _ => source };
+            return Regex.Replace(translated, @"\{(\d+)(?:[^}]*)\}", m =>
+            {
+                int index = int.Parse(m.Groups[1].Value);
+                int position = Array.FindIndex(tokens.Cast<Match>().ToArray(), token => int.Parse(token.Groups[1].Value) == index);
+                return position >= 0 ? match.Groups[position + 1].Value : m.Value;
+            });
+        }
+        return value;
+    }
+    private void ApplyLanguage()
+    {
+        void Visit(DependencyObject node)
+        {
+            switch (node)
+            {
+                case TextBlock text: text.Text = Translate(text.Text); break;
+                case TextBox text:
+                    text.Header = text.Header is string textHeader ? Translate(textHeader) : text.Header;
+                    text.PlaceholderText = Translate(text.PlaceholderText);
+                    break;
+                case NumberBox number: number.Header = number.Header is string numberHeader ? Translate(numberHeader) : number.Header; break;
+                case ComboBox combo: combo.Header = combo.Header is string comboHeader ? Translate(comboHeader) : combo.Header; break;
+                case Button button when button.Content is string content: button.Content = Translate(content); break;
+                case CheckBox check when check.Content is string content: check.Content = Translate(content); break;
+                case NavigationViewItem navItem when navItem.Content is string content: navItem.Content = Translate(content); break;
+                case Expander expander when expander.Header is string expanderHeader: expander.Header = Translate(expanderHeader); break;
+                case InfoBar info: info.Message = Translate(info.Message); break;
+            }
+            if (ToolTipService.GetToolTip(node) is string tooltip) ToolTipService.SetToolTip(node, Translate(tooltip));
+            string? automationName = Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(node);
+            if (!string.IsNullOrEmpty(automationName)) Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(node, Translate(automationName));
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++) Visit(VisualTreeHelper.GetChild(node, i));
+        }
+        Visit(Root);
+        LogBox.Text = TranslateLog(logs.ToString());
+        int theme = ThemeBox.SelectedIndex;
+        ThemeBox.Items.Clear();
+        string[] themeItems = LanguageBox.SelectedIndex switch
+        {
+            0 => ["System default", "Light", "Dark"],
+            2 => ["跟随系统", "浅色", "深色"],
+            _ => ["Theo hệ thống", "Sáng", "Tối"]
+        };
+        foreach (string item in themeItems) ThemeBox.Items.Add(item);
+        ThemeBox.SelectedIndex = theme;
+        AutomationName(OverviewButton, "概览"); AutomationName(DownloadsNavButton, "资源下载"); AutomationName(ActivityNavButton, "活动记录"); AutomationName(SettingsNavButton, "设置");
+    }
+    private void AutomationName(ToggleButton button, string source)
+    {
+        string label = Translate(source);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
+        ToolTipService.SetToolTip(button, label);
+    }
+    private string TranslateLog(string value) => string.Join(Environment.NewLine, value.Split('\n').Select(line =>
+    {
+        string current = line.TrimEnd('\r');
+        int marker = current.IndexOf("] ", StringComparison.Ordinal);
+        return marker >= 0 && current.StartsWith('[') ? current[..(marker + 2)] + Translate(current[(marker + 2)..]) : Translate(current);
+    }));
     private void Log(string message)
     {
         void Update()
         {
             logs.AppendLine($"[{DateTime.Now:HH:mm:ss}] {message}");
             if (logs.Length > 120000) logs.Remove(0, logs.Length - 90000);
-            LogBox.Text = logs.ToString();
+            LogBox.Text = TranslateLog(logs.ToString());
         }
         if (DispatcherQueue.HasThreadAccess) Update(); else DispatcherQueue.TryEnqueue(Update);
     }
-    private static void Info(InfoBar bar, string message, InfoBarSeverity severity = InfoBarSeverity.Informational) { bar.Message = message; bar.Severity = severity; bar.IsOpen = true; }
+    private void Info(InfoBar bar, string message, InfoBarSeverity severity = InfoBarSeverity.Informational) { bar.Message = Translate(message); bar.Severity = severity; bar.IsOpen = true; }
     private void UpdateEnabled()
     {
         foreach (var control in new Control[] { BrowseGameButton, ReadGameButton, FetchButton, QueryButton, ImportButton, GamePathBox, VersionBox, SeedBox, DispatchBox, RegionBox, AsbCheck, DesignCheck, LuaCheck, PlatformBox, OutputBox, BrowseOutputButton, ConcurrencyBox }) control.IsEnabled = !busy;
@@ -140,11 +296,11 @@ public sealed partial class MainWindow : Window
     private void InvalidatePlan()
     {
         if (!ready) return;
-        plan = null; PlanSummary.Text = "解析清单后显示文件数量。"; DownloadProgressBar.Value = 0; DownloadStats.Text = "等待开始"; DownloadBytes.Text = CurrentFile.Text = ""; UpdateEnabled();
+        plan = null; PlanSummary.Text = Translate("解析清单后显示文件数量。"); DownloadProgressBar.Value = 0; DownloadStats.Text = Translate("等待开始"); DownloadBytes.Text = CurrentFile.Text = ""; UpdateEnabled();
     }
     private void ClearConfig()
     {
-        config = null; configJson = null; JsonBox.Text = ""; ConfigSummary.Text = "获取或导入配置后，即可选择资源并下载。"; DownloadSource.Text = "尚未加载 Hotfix 配置"; InvalidatePlan();
+        config = null; configJson = null; JsonBox.Text = ""; ConfigSummary.Text = Translate("获取或导入配置后，即可选择资源并下载。"); DownloadSource.Text = Translate("尚未加载 Hotfix 配置"); InvalidatePlan();
     }
     private void ConnectionChanged(object sender, TextChangedEventArgs e)
     {
@@ -178,10 +334,10 @@ public sealed partial class MainWindow : Window
     private Task ReadGameAndQueryAsync() => RunAsync(async token =>
     {
         ReadGame();
-        RegionBox.PlaceholderText = "正在查询区服…";
+        RegionBox.PlaceholderText = Translate("正在查询区服…");
         Info(HomeInfo, "客户端参数已读取，正在查询可用区服…");
         try { await QueryAsync(token); }
-        finally { RegionBox.PlaceholderText = RegionBox.Items.Count == 0 ? "区服查询未完成，请重试读取参数" : "请选择区服"; }
+        finally { RegionBox.PlaceholderText = Translate(RegionBox.Items.Count == 0 ? "区服查询未完成，请重试读取参数" : "请选择区服"); }
     });
     private void ReadGame()
     {
@@ -266,7 +422,7 @@ public sealed partial class MainWindow : Window
         try { var path = await PickFolderAsync(); if (path is not null) OutputBox.Text = path; }
         catch (Exception ex) { Info(DownloadInfo, ex.Message, InfoBarSeverity.Error); }
     }
-    private int Concurrency => double.IsFinite(ConcurrencyBox.Value) ? Math.Clamp((int)ConcurrencyBox.Value, 1, 16) : 4;
+    private int Concurrency => double.IsFinite(ConcurrencyBox.Value) ? Math.Clamp((int)ConcurrencyBox.Value, 1, 256) : 4;
     private Task<DownloadPlan> BuildSelectedPlanAsync(CancellationToken token, bool forExport = false)
     {
         if (config is null) throw new InvalidOperationException("请先获取或导入 Hotfix。");
@@ -305,8 +461,8 @@ public sealed partial class MainWindow : Window
         if (config is null) throw new InvalidOperationException("请先获取或导入 Hotfix。");
         InvalidatePlan(); DownloadProgressBar.IsIndeterminate = true;
         plan = await BuildSelectedPlanAsync(token);
-        PlanSummary.Text = $"共 {plan.Items.Count:N0} 个文件 · 清单已准备好";
-        DownloadStats.Text = "就绪，尚未开始下载";
+        PlanSummary.Text = Translate($"共 {plan.Items.Count:N0} 个文件 · 清单已准备好");
+        DownloadStats.Text = Translate("就绪，尚未开始下载");
         Info(DownloadInfo, $"找到 {plan.Items.Count:N0} 个文件。点击「开始下载」后保存到指定文件夹。", InfoBarSeverity.Success);
     }, true);
     private async void DownloadClick(object sender, RoutedEventArgs e)
@@ -319,7 +475,7 @@ public sealed partial class MainWindow : Window
             {
                 if (!busy) return;
                 DownloadProgressBar.Value = p.Total == 0 ? 0 : 100.0 * p.Completed / p.Total;
-                DownloadStats.Text = $"{p.Completed:N0} / {p.Total:N0} 个文件 · 已跳过 {p.Skipped:N0}";
+                DownloadStats.Text = Translate($"{p.Completed:N0} / {p.Total:N0} 个文件 · 已跳过 {p.Skipped:N0}");
                 DownloadBytes.Text = FormatBytes(p.BytesTransferred);
                 CurrentFile.Text = p.CurrentFile;
             });
@@ -328,7 +484,7 @@ public sealed partial class MainWindow : Window
             Info(DownloadInfo, skipExisting ? "正在检查已有文件并下载剩余资源…" : "正在下载，ASB 将重新下载…");
             var result = await Task.Run(() => downloads.DownloadAsync(target, concurrency, progress, token, skipExisting), token);
             DownloadProgressBar.Value = 100;
-            DownloadStats.Text = $"{result.Completed:N0} / {target.Items.Count:N0} 个文件 · 已跳过 {result.Skipped:N0}";
+            DownloadStats.Text = Translate($"{result.Completed:N0} / {target.Items.Count:N0} 个文件 · 已跳过 {result.Skipped:N0}");
             DownloadBytes.Text = FormatBytes(result.BytesTransferred);
             Info(DownloadInfo, $"完成：已跳过 {result.Skipped:N0} 个已有文件，本次下载 {result.Completed - result.Skipped:N0} 个。", InfoBarSeverity.Success);
             Log("下载任务完成。");
@@ -363,13 +519,13 @@ public sealed partial class MainWindow : Window
                     await File.WriteAllBytesAsync(Path.Combine(OutputBox.Text, "Asb", name), new byte[] { 1, 2, 3 });
                 }
                 plan = new DownloadPlan(items, OutputBox.Text);
-                PlanSummary.Text = "共 2 个文件 · 已有文件续下验证";
+                PlanSummary.Text = Translate("共 2 个文件 · 已有文件续下验证");
                 UpdateEnabled();
                 if (SkipExistingAsbCheck.IsChecked != true) throw new Exception("Reuse must default on");
                 DownloadClick(this, new RoutedEventArgs());
                 var deadline = DateTime.UtcNow.AddSeconds(10);
                 while (busy && DateTime.UtcNow < deadline) await Task.Delay(30);
-                if (busy || DownloadInfo.Severity != InfoBarSeverity.Success || !DownloadInfo.Message.Contains("已跳过 2") || !DownloadInfo.Message.Contains("本次下载 0")) throw new Exception("Resume UI did not report existing files: " + DownloadInfo.Message);
+                if (busy || DownloadInfo.Severity != InfoBarSeverity.Success || DownloadInfo.Message != Translate("完成：已跳过 2 个已有文件，本次下载 0 个。")) throw new Exception("Resume UI did not report existing files: " + DownloadInfo.Message);
                 if (!SkipExistingAsbCheck.IsEnabled || DownloadProgressBar.Value != 100) throw new Exception("UI did not reset after resume");
                 SidebarToggle.Focus(FocusState.Pointer);
                 await Task.Delay(300);
