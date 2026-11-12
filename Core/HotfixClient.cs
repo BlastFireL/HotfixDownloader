@@ -19,29 +19,35 @@ internal sealed class HotfixClient
 
 	private readonly HttpClient http;
 
+	private readonly Func<string, string>? translate;
+
 	private static readonly HttpClient SharedHttp = new HttpClient
 	{
 		Timeout = TimeSpan.FromSeconds(30L)
 	};
 
-	public HotfixClient(Action<string> log, HttpClient? http = null)
+	public HotfixClient(Action<string> log, HttpClient? http = null, Func<string, string>? translate = null)
 	{
 		this.log = log;
 		this.http = http ?? SharedHttp;
+		this.translate = translate;
 	}
 
-	internal static Uri ValidateUrl(string url)
+	internal static Uri ValidateUrl(string url, Func<string, string>? translate = null)
 	{
 		if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? result) || result.Scheme != "https" || result.UserInfo.Length != 0 || result.Fragment.Length != 0)
 		{
-			throw new InvalidDataException("接口地址必须是无凭据、无片段的 HTTPS URL。");
+			throw new InvalidDataException(Translate(translate, "接口地址必须是无凭据、无片段的 HTTPS URL。"));
 		}
 		return result;
 	}
 
 	internal static string BuildUrl(string endpoint, params (string Key, string Value)[] values)
+		=> BuildUrl(endpoint, (Func<string, string>?)null, values);
+
+	private static string BuildUrl(string endpoint, Func<string, string>? translate, params (string Key, string Value)[] values)
 	{
-		Uri uri = ValidateUrl(endpoint);
+		Uri uri = ValidateUrl(endpoint, translate);
 		return uri.AbsoluteUri + ((uri.Query.Length == 0) ? "?" : "&") + string.Join("&", values.Select(((string Key, string Value) v) => Uri.EscapeDataString(v.Key) + "=" + Uri.EscapeDataString(v.Value)));
 	}
 
@@ -54,7 +60,7 @@ internal sealed class HotfixClient
 		response.EnsureSuccessStatusCode();
 		if (response.Content.Headers.ContentLength > 4194304)
 		{
-			throw new InvalidDataException("服务器响应过大。");
+			throw new InvalidDataException(Translate(translate, "服务器响应过大。"));
 		}
 		using Stream stream = await response.Content.ReadAsStreamAsync(timeout.Token);
 		using MemoryStream output = new MemoryStream();
@@ -64,7 +70,7 @@ internal sealed class HotfixClient
 		{
 			if (output.Length + num > 4194304)
 			{
-				throw new InvalidDataException("服务器响应过大。");
+				throw new InvalidDataException(Translate(translate, "服务器响应过大。"));
 			}
 			output.Write(buffer, 0, num);
 		}
@@ -74,7 +80,7 @@ internal sealed class HotfixClient
 		}
 		catch (FormatException innerException)
 		{
-			throw new InvalidDataException("服务器响应不是有效 Base64 protobuf。", innerException);
+			throw new InvalidDataException(Translate(translate, "服务器响应不是有效 Base64 protobuf。"), innerException);
 		}
 	}
 
@@ -82,16 +88,16 @@ internal sealed class HotfixClient
 	{
 		if (string.IsNullOrWhiteSpace(version))
 		{
-			throw new ArgumentException("版本不能为空。");
+			throw new ArgumentException(Translate(translate, "版本不能为空。"));
 		}
-		List<Proto.Field> list = Proto.Read(await Request(BuildUrl(dispatch, ("version", version), ("language_type", "3"), ("platform_type", "3"), ("channel_id", "1"), ("sub_channel_id", "1"), ("is_new_format", "1")), token));
-		CheckCode(list);
+		List<Proto.Field> list = Proto.Read(await Request(BuildUrl(dispatch, translate, ("version", version), ("language_type", "3"), ("platform_type", "3"), ("channel_id", "1"), ("sub_channel_id", "1"), ("is_new_format", "1")), token));
+		CheckCode(list, translate);
 		List<RegionInfo> list2 = new List<RegionInfo>();
 		foreach (Proto.Field item in list.Where((Proto.Field f) => f.Number == 4 && f.Bytes != null))
 		{
 			List<Proto.Field> fields = Proto.Read(item.Bytes!);
 			string text = Text(fields, 3);
-			ValidateUrl(text);
+			ValidateUrl(text, translate);
 			string text2 = Text(fields, 1);
 			string text3 = Text(fields, 2);
 			string text4 = Text(fields, 5);
@@ -103,9 +109,9 @@ internal sealed class HotfixClient
 		}
 		if (list2.Count == 0)
 		{
-			throw new InvalidDataException("Dispatch 未返回可用服务器。");
+			throw new InvalidDataException(Translate(translate, "Dispatch 未返回可用服务器。"));
 		}
-		log($"找到 {list2.Count} 个服务器。");
+		log(Translate(translate, $"找到 {list2.Count} 个服务器。"));
 		return list2;
 	}
 
@@ -113,11 +119,11 @@ internal sealed class HotfixClient
 	{
 		if (string.IsNullOrWhiteSpace(version) || seed.Length == 0 || !seed.All(Uri.IsHexDigit))
 		{
-			throw new ArgumentException("版本不能为空，Seed 必须为十六进制。");
+			throw new ArgumentException(Translate(translate, "版本不能为空，Seed 必须为十六进制。"));
 		}
-		List<Proto.Field> fields = Proto.Read(await Request(BuildUrl(region.DispatchUrl, ("version", version), ("platform_type", "1"), ("language_type", "3"), ("dispatch_seed", seed), ("channel_id", "1"), ("sub_channel_id", "1"), ("is_need_url", "1")), token));
+		List<Proto.Field> fields = Proto.Read(await Request(BuildUrl(region.DispatchUrl, translate, ("version", version), ("platform_type", "1"), ("language_type", "3"), ("dispatch_seed", seed), ("channel_id", "1"), ("sub_channel_id", "1"), ("is_need_url", "1")), token));
 		HotfixConfig result = new HotfixConfig(Find("/asb/"), Find("/design_data/"), Find("/lua/"), Find("/ifix/"));
-		log("Hotfix 地址获取成功；customMdkResVersion 和 customIfixVersion 与原程序一致固定为 0。");
+		log(Translate(translate, "Hotfix 地址获取成功；customMdkResVersion 和 customIfixVersion 与原程序一致固定为 0。"));
 		return result;
 		string Find(string marker)
 		{
@@ -135,13 +141,13 @@ internal sealed class HotfixClient
 				}
 				if (text2.Contains(marker, StringComparison.Ordinal))
 				{
-					ValidateUrl(text2);
+					ValidateUrl(text2, translate);
 					text = text2;
 				}
 			}
 			if (text.Length == 0)
 			{
-				throw new InvalidDataException("Gateway 缺少 " + marker + " 地址。");
+				throw new InvalidDataException(Translate(translate, $"Gateway 缺少 {marker} 地址。"));
 			}
 			return text;
 		}
@@ -152,12 +158,14 @@ internal sealed class HotfixClient
 		return Encoding.UTF8.GetString(fields.LastOrDefault((Proto.Field f) => f.Number == number && f.Bytes != null)?.Bytes ?? Array.Empty<byte>());
 	}
 
-	private static void CheckCode(List<Proto.Field> fields)
+	private static void CheckCode(List<Proto.Field> fields, Func<string, string>? translate = null)
 	{
 		Proto.Field? field = fields.LastOrDefault((Proto.Field f) => f.Number == 1 && f.Wire == 0);
 		if (field != null && field.Value != 0L)
 		{
-			throw new InvalidDataException($"Dispatch 错误 {field.Value}：{Text(fields, 2)}");
+			throw new InvalidDataException(Translate(translate, $"Dispatch 错误 {field.Value}：{Text(fields, 2)}"));
 		}
 	}
+
+	private static string Translate(Func<string, string>? translate, string message) => translate?.Invoke(message) ?? message;
 }

@@ -80,6 +80,21 @@ public sealed partial class MainWindow : Window
         ,["正在处理任务。退出会取消当前请求或下载。"] = ("A task is running. Exiting will cancel the current request or download.", "Đang có tác vụ. Thoát sẽ hủy yêu cầu hoặc lượt tải hiện tại.")
         ,["停止并退出"] = ("Stop and exit", "Dừng và thoát")
         ,["继续任务"] = ("Keep working", "Tiếp tục tác vụ")
+        ,["ClientConfig.bytes 为空。"] = ("ClientConfig.bytes is empty.", "ClientConfig.bytes đang trống.")
+        ,["游戏配置字符串长度损坏。"] = ("The game configuration string has an invalid length.", "Độ dài chuỗi trong cấu hình game không hợp lệ.")
+        ,["BinaryVersion.bytes 的分支名称损坏或不完整。"] = ("The branch name in BinaryVersion.bytes is damaged or incomplete.", "Tên nhánh trong BinaryVersion.bytes bị lỗi hoặc chưa đầy đủ.")
+        ,["BinaryVersion.bytes 中找不到分支 {branch} 的版本与 Dispatch Seed。"] = ("Could not find the version and Dispatch Seed for branch {branch} in BinaryVersion.bytes.", "Không tìm thấy phiên bản và Dispatch Seed cho nhánh {branch} trong BinaryVersion.bytes.")
+        ,["接口地址必须是无凭据、无片段的 HTTPS URL。"] = ("The endpoint must be an HTTPS URL without credentials or a fragment.", "Địa chỉ endpoint phải là HTTPS và không chứa thông tin đăng nhập hoặc fragment.")
+        ,["服务器响应过大。"] = ("The server response is too large.", "Phản hồi từ máy chủ quá lớn.")
+        ,["服务器响应不是有效 Base64 protobuf。"] = ("The server response is not valid Base64 protobuf data.", "Phản hồi máy chủ không phải dữ liệu protobuf Base64 hợp lệ.")
+        ,["版本不能为空。"] = ("Version cannot be empty.", "Phiên bản không được để trống.")
+        ,["Dispatch 未返回可用服务器。"] = ("Dispatch returned no available servers.", "Dispatch không trả về máy chủ khả dụng nào.")
+        ,["找到 {0} 个服务器。"] = ("Found {0} servers.", "Tìm thấy {0} máy chủ.")
+        ,["版本不能为空，Seed 必须为十六进制。"] = ("Version cannot be empty, and Seed must be hexadecimal.", "Phiên bản không được để trống và Seed phải ở dạng thập lục phân.")
+        ,["Hotfix 地址获取成功；customMdkResVersion 和 customIfixVersion 与原程序一致固定为 0。"] = ("Hotfix URLs retrieved. customMdkResVersion and customIfixVersion remain 0 to match the original tool.", "Đã lấy URL Hotfix. customMdkResVersion và customIfixVersion giữ giá trị 0 như công cụ gốc.")
+        ,["Gateway 缺少 {marker} 地址。"] = ("Gateway is missing the {marker} URL.", "Gateway thiếu URL {marker}.")
+        ,["Dispatch 错误 {0}：{1}"] = ("Dispatch error {0}: {1}", "Lỗi Dispatch {0}: {1}")
+        ,["请求：{0}"] = ("Request: {0}", "Yêu cầu: {0}")
     };
     private bool ready, busy, updating;
     private bool closeApproved;
@@ -194,17 +209,17 @@ public sealed partial class MainWindow : Window
         {
             if (value == source || value == pair.English || value == pair.Vietnamese)
                 return LanguageBox.SelectedIndex switch { 0 => pair.English, 1 => pair.Vietnamese, _ => source };
-            var tokens = Regex.Matches(source, @"\{(\d+)(?:[^}]*)\}");
+            var tokens = Regex.Matches(source, @"\{([^}]*)\}");
             if (tokens.Count == 0) continue;
-            string pattern = Regex.Replace(Regex.Escape(source), @"\\\{\d+(?:[^}]*)\\\}", "(.+?)");
+            string pattern = Regex.Replace(Regex.Escape(source), @"\\\{[^}]*\\\}", "(.+?)");
             var match = Regex.Match(value, "^" + pattern + "$");
             if (!match.Success) continue;
             string translated = LanguageBox.SelectedIndex switch { 0 => pair.English, 1 => pair.Vietnamese, _ => source };
-            return Regex.Replace(translated, @"\{(\d+)(?:[^}]*)\}", m =>
+            int tokenPosition = 0;
+            return Regex.Replace(translated, @"\{[^}]*\}", _ =>
             {
-                int index = int.Parse(m.Groups[1].Value);
-                int position = Array.FindIndex(tokens.Cast<Match>().ToArray(), token => int.Parse(token.Groups[1].Value) == index);
-                return position >= 0 ? match.Groups[position + 1].Value : m.Value;
+                int position = tokenPosition++;
+                return position < tokens.Count ? match.Groups[position + 1].Value : "";
             });
         }
         return value;
@@ -341,7 +356,7 @@ public sealed partial class MainWindow : Window
     });
     private void ReadGame()
     {
-        var c = GameConfigReader.Read(GamePathBox.Text.Trim());
+        var c = GameConfigReader.Read(GamePathBox.Text.Trim(), Translate);
         updating = true;
         try { VersionBox.Text = c.Version; SeedBox.Text = c.Seed; DispatchBox.Text = c.Dispatch; RegionBox.ItemsSource = null; }
         finally { updating = false; }
@@ -361,7 +376,7 @@ public sealed partial class MainWindow : Window
     }
     private async Task QueryAsync(CancellationToken token)
     {
-        var items = await new HotfixClient(Log).QueryRegionsAsync(DispatchBox.Text.Trim(), VersionBox.Text.Trim(), token);
+        var items = await new HotfixClient(Log, translate: Translate).QueryRegionsAsync(DispatchBox.Text.Trim(), VersionBox.Text.Trim(), token);
         updating = true;
         try { RegionBox.ItemsSource = items; RegionBox.SelectedIndex = 0; } finally { updating = false; }
         Info(HomeInfo, $"已加载 {items.Count} 个区服，请选择目标区服后获取 Hotfix。", InfoBarSeverity.Success);
@@ -372,7 +387,7 @@ public sealed partial class MainWindow : Window
         ClearConfig();
         if (RegionBox.SelectedItem is not RegionInfo) await QueryAsync(token);
         var region = (RegionInfo)RegionBox.SelectedItem;
-        var result = await new HotfixClient(Log).FetchAsync(region, VersionBox.Text.Trim(), SeedBox.Text.Trim(), token);
+        var result = await new HotfixClient(Log, translate: Translate).FetchAsync(region, VersionBox.Text.Trim(), SeedBox.Text.Trim(), token);
         SetConfig(result, $"{region.DisplayName} · {VersionBox.Text} · {DateTime.Now:HH:mm}");
         Info(HomeInfo, "Hotfix 已更新。可导出配置，或前往资源下载。", InfoBarSeverity.Success);
     });
@@ -397,7 +412,7 @@ public sealed partial class MainWindow : Window
         {
             if (!doc.RootElement.TryGetProperty(key, out var v) || v.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(v.GetString()))
                 return required ? throw new InvalidDataException($"配置缺少 {key}。") : "";
-            var s = v.GetString()!; HotfixClient.ValidateUrl(s); return s;
+            var s = v.GetString()!; HotfixClient.ValidateUrl(s, Translate); return s;
         }
         var value = new HotfixConfig(Url("assetBundleUrl"), Url("exResourceUrl"), Url("luaUrl"), Url("ifixUrl", false));
         SetConfig(value, source, JsonSerializer.Serialize(doc.RootElement, new JsonSerializerOptions { WriteIndented = true }));
